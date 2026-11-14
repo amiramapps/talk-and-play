@@ -101,7 +101,7 @@ async function openDictation() {
   $("weekTitle").textContent = "הכתבה · " + week.label;
   const facts = [
     total + " מילים: " + week.words.length + " חדשות" + (reviewAvail ? " ו-" + reviewAvail + " לחזרה" : ""),
-    "לכל מילה " + WORD_SECONDS + " שניות, והיא נשמעת 3 פעמים",
+    "כל מילה נשמעת 3 פעמים",
     "מכינים מחברת ועיפרון ✏️"
   ];
   if (week.num !== thisWeek) facts.unshift("עוד אין מילים לשבוע " + thisWeek + ", אז עושים את " + week.label);

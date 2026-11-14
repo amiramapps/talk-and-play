@@ -99,10 +99,13 @@ async function playClip(file) {
     if (actx.state !== "running") throw new Error("sound is still off"); // the phone's voice takes over
   }
   return new Promise(res => {
-    const s = actx.createBufferSource();
-    s.buffer = buf; s.connect(actx.destination);
+    // A clip that starts, ends or is cut off at a loud sample clicks, so its volume eases in and out over 15 ms
+    const s = actx.createBufferSource(), g = actx.createGain(), t = actx.currentTime + 0.01, F = 0.015;
+    s.buffer = buf; s.connect(g); g.connect(actx.destination); s.gain = g;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + F);
+    g.gain.setValueAtTime(1, t + Math.max(F, buf.duration - F)); g.gain.linearRampToValueAtTime(0, t + buf.duration);
     s.onended = () => { if (source === s) source = null; res(); };
-    source = s; s.start();
+    source = s; s.start(t);
   });
 }
 
@@ -141,7 +144,11 @@ async function say(parts, slow = false) {
 }
 function stopSound() {
   if (canSpeak) speechSynthesis.cancel();
-  if (source) { const s = source; source = null; try { s.stop(); } catch (e) {} }
+  if (source) {
+    const s = source, now = actx.currentTime; source = null;
+    try { s.gain.gain.cancelScheduledValues(now); s.gain.gain.setValueAtTime(s.gain.gain.value, now);
+      s.gain.gain.linearRampToValueAtTime(0, now + 0.015); s.stop(now + 0.02); } catch (e) {}
+  }
 }
 const hush = () => { speakToken++; stopSound(); };
 

@@ -76,11 +76,12 @@ that need practice ("מילים לחיזוק").
 ### הכתבה (dictation)
 
 - The child writes **on paper**. The app only reads the words.
-- Each word gets **15 seconds**:
-  - at 0 s it says **"המילה הבאה: …"** ("המילה הראשונה: …" for the first word),
-    followed by the sentence if there is one;
-  - it repeats the word at **7.5 s** and again at **12 s**;
-  - at 15 s it moves on to the next word by itself.
+- Each word gets **8, 10 or 12 seconds**, picked on the intro screen (מהיר, בינוני,
+  איטי; **default בינוני, 10 s**) and saved on the phone:
+  - at 0 s it says **just the word**, followed by the sentence if there is one. The
+    owner asked not to say "המילה הבאה" before each word;
+  - it repeats the word at **half** the time and again at **80%** of it;
+  - when the time is up it moves on to the next word by itself.
 - The child can pause ("רגע"), resume ("ממשיכים"), repeat ("שוב"), hear it slowly
   ("לאט"), skip ahead ("הבאה") or go back ("הקודמת"). The clock stops while paused,
   while the mic is listening, and while the app is in the background. The screen
@@ -159,6 +160,8 @@ The tile opens a choice between two yes/no games, up to **20 questions** each, w
   expected, and the step "Pronunciation check: N of M words sound right" sums it up.
   Fix a reported word in `words.txt` (different niqqud, or a sentence after `|`).
   Verdicts are cached in `audio/checks.json`, so each clip is judged once.
+- **No clicks:** `playClip` in `js/core.js` eases each clip's volume in and out over
+  15 ms, also when a clip is cut off, because the owner heard a scratch on every word.
 - **Sound on iPhones:** browsers allow sound only after a tap, and iPhones count
   the finger lifting (`touchend`, `click`), not touching down. `js/core.js` switches
   the sound on for all of these and plays a silent sound inside the tap. The home

@@ -1,11 +1,12 @@
-// The dictation: 15 seconds per word, then checking together.
+// The dictation: 8, 10 or 12 seconds per word (chosen on the intro screen), then checking together.
 // ---------- Dictation timing ----------
-// Each word gets 15 seconds: it is said at the start, again at 7.5 s and at 12 s, then the next word comes.
-const WORD_SECONDS = 15, REPEAT_AT = [7.5, 12];
+// Each word is said at the start, again at half its time and at 80% of it, then the next word comes.
+const SPEEDS = { fast: 8, medium: 10, slow: 12 }, REPEAT_AT = [0.5, 0.8];
+const wordSeconds = () => SPEEDS[load("tp-speed", "medium")] || SPEEDS.medium;
 let timer = null, wakeLock = null;
 function startTimer() {
   stopTimer();
-  timer = { elapsed: 0, last: performance.now(), fired: 0, paused: false, id: setInterval(tick, 100) };
+  timer = { elapsed: 0, last: performance.now(), fired: 0, paused: false, secs: wordSeconds(), id: setInterval(tick, 100) };
   renderTimer();
 }
 function stopTimer() { if (timer) clearInterval(timer.id); timer = null; }
@@ -15,14 +16,15 @@ function tick() {
   if (timer.paused || listening) { timer.last = now; return; } // hold the clock while paused or listening
   timer.elapsed += (now - timer.last) / 1000;
   timer.last = now;
-  if (timer.fired < REPEAT_AT.length && timer.elapsed >= REPEAT_AT[timer.fired]) { timer.fired++; sayWord(); }
-  if (timer.elapsed >= WORD_SECONDS) { goWord(1); return; }
+  if (timer.fired < REPEAT_AT.length && timer.elapsed >= REPEAT_AT[timer.fired] * timer.secs) { timer.fired++; sayWord(); }
+  if (timer.elapsed >= timer.secs) { goWord(1); return; }
   renderTimer();
 }
 function renderTimer() {
-  const left = timer ? Math.max(0, WORD_SECONDS - timer.elapsed) : WORD_SECONDS;
+  const total = timer ? timer.secs : wordSeconds();
+  const left = timer ? Math.max(0, total - timer.elapsed) : total;
   const secs = Math.ceil(left);
-  $("ring").style.setProperty("--left", (left / WORD_SECONDS).toFixed(3));
+  $("ring").style.setProperty("--left", (left / total).toFixed(3));
   $("timeLeft").textContent = timer && timer.paused ? "⏸ עצרנו. לוחצים ״ממשיכים״" : secs === 1 ? "עוד שנייה" : "עוד " + secs + " שניות";
   $("pauseBtn").textContent = timer && timer.paused ? "▶ ממשיכים" : "⏸ רגע";
   $("pauseBtn").classList.toggle("paused", !!(timer && timer.paused));
@@ -61,12 +63,20 @@ function sayWord(slow = false) {
   const sp = $("speakerBtn"); sp.classList.remove("talking"); void sp.offsetWidth; sp.classList.add("talking");
   return say(dict.words[dict.at].spoken, slow);
 }
-// The first reading: "המילה הבאה: ספר", then the sentence if the parent added one
+// The first reading: just the word (the owner asked not to say "המילה הבאה"), then the sentence if there is one
 function announceWord() {
   const w = dict.words[dict.at];
   const sp = $("speakerBtn"); sp.classList.remove("talking"); void sp.offsetWidth; sp.classList.add("talking");
-  return say([dict.at === 0 ? P.firstWord : P.nextWord, w.spoken, w.sentence]);
+  return say([w.spoken, w.sentence]);
 }
+
+// Speed: the parent picks how many seconds each word gets; saved on the phone
+function renderSpeed() {
+  const on = SPEEDS[load("tp-speed", "medium")] ? load("tp-speed", "medium") : "medium";
+  for (const b of $("speedChips").children) b.classList.toggle("on", b.dataset.speed === on);
+}
+for (const b of $("speedChips").children) b.onclick = () => { save("tp-speed", b.dataset.speed); renderSpeed(); };
+renderSpeed();
 
 function goWord(step) {
   const n = dict.words.length;
